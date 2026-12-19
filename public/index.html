@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Kestrel Context Vault — YugabyteDB Meko ADLC Governance & Audit Replay</title>
+  <style>
+    :root { --bg:#0a0f1d; --card:#121a2f; --border:#233154; --text:#eaf0ff; --muted:#8ea2ce; --accent:#38bdf8; --ok:#22c55e; --bad:#ef4444; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--text); }
+    header { padding:18px 24px; border-bottom:1px solid var(--border); display:flex; justify-content:space-between; align-items:center; }
+    h1 { margin:0; font-size:19px; }
+    .pill { font-size:12px; padding:4px 10px; border-radius:999px; background:#162447; color:var(--accent); border:1px solid #1e40af; }
+    main { max-width:1260px; margin:0 auto; padding:20px 24px; display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:16px; }
+    .full { grid-column:1 / -1; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--accent); }
+    textarea, input { width:100%; background:#080c17; color:var(--text); border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:13px; margin-bottom:8px; font-family:ui-monospace,Consolas,monospace; }
+    button { background:#0284c7; color:#fff; border:0; border-radius:8px; padding:9px 14px; font-size:13px; cursor:pointer; }
+    button.sec { background:#1e293b; border:1px solid var(--border); }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px; border-bottom:1px solid var(--border); }
+    .ok { color:var(--ok); font-weight:600; }
+    .bad { color:var(--bad); font-weight:600; }
+    .trace { padding:10px; border:1px solid var(--border); border-radius:8px; margin-bottom:8px; font-size:12px; background:#080c17; }
+    code { color:#7dd3fc; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Kestrel Context Vault — Cross-Agent Memory Governance & Decision Traces (Powered by Meko)</h1>
+    <span class="pill" id="modeBadge">Checking Meko...</span>
+  </header>
+  <main>
+    <section class="card">
+      <h2>1. Agent A (Security Reviewer) — Promote Guardrail to Meko</h2>
+      <input id="ruleId" value="ADLC-001" />
+      <input id="domain" value="atlassian-forge-security" />
+      <textarea id="ruleText" rows="3">All user-facing Atlassian Forge resolvers MUST use api.asUser() with explicit Jira/Confluence permission checks instead of api.asApp().</textarea>
+      <button id="promoteBtn">Promote Rule to Meko Datapack</button>
+      <div id="promoteOut" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
+    </section>
+
+    <section class="card">
+      <h2>2. Agent B (Feature Coder) — Preflight Check Against Meko</h2>
+      <input id="taskDesc" value="Add Forge Jira comment approval resolver" />
+      <textarea id="diffText" rows="3">export async function approveIssue(req) { return api.asApp().requestJira('/rest/api/3/issue/' + req.key); }</textarea>
+      <div style="display:flex;gap:8px;">
+        <button id="preflightBadBtn">Run Preflight (Unsafe Diff)</button>
+        <button class="sec" id="preflightGoodBtn">Test Safe api.asUser() Diff</button>
+      </div>
+    </section>
+
+    <section class="card full">
+      <h2>3. Tamper-Evident Decision Traces (SHA-256 Content-Addressed Artifacts in Meko)</h2>
+      <div id="traces">No traces recorded yet. Promote a rule and run Preflight Check above.</div>
+    </section>
+
+    <section class="card full">
+      <h2>4. Measured Token Efficiency Benchmark (Raw History Replay vs. Meko Targeted Retrieval)</h2>
+      <div id="benchSummary" style="margin-bottom:10px;font-size:13px;">Loading benchmark...</div>
+      <table>
+        <thead><tr><th>Engineering Task</th><th>Raw History Tokens</th><th>Meko Slice Tokens</th><th>Token Reduction</th><th>Rule Recalled</th></tr></thead>
+        <tbody id="benchRows"></tbody>
+      </table>
+    </section>
+  </main>
+  <script>
+    async function loadHealth() {
+      const h = await fetch('/healthz').then(r => r.json());
+      document.getElementById('modeBadge').textContent = `Mode: ${h.mode} | Meko: ${h.mekoHealth?.ok ? 'ONLINE' : 'OFFLINE'}`;
+    }
+
+    async function loadBench() {
+      const b = await fetch('/api/benchmark').then(r => r.json());
+      document.getElementById('benchSummary').innerHTML =
+        `Baseline: <strong>${b.summary.baselineTokensPerTask} tokens/task</strong> → Meko Targeted Slice: <strong>${b.summary.avgMekoTokensPerTask} tokens/task</strong> (<span class="ok">-${b.summary.avgReductionPct}% token reduction</span>, <span class="ok">${b.summary.recallRatePct}% rule recall</span>)`;
+      document.getElementById('benchRows').innerHTML = b.tasks.map(r =>
+        `<tr><td>${r.task}</td><td>${r.baselineTokens}</td><td>${r.mekoTokens}</td><td class="ok">-${r.reductionPct}%</td><td class="${r.recalledExpectedRule ? 'ok' : 'bad'}">${r.recalledExpectedRule ? 'PASS' : 'MISS'}</td></tr>`
+      ).join('');
+    }
+
+    async function loadTraces() {
+      const data = await fetch('/api/traces').then(r => r.json());
+      const box = document.getElementById('traces');
+      if (!data.traces.length) return;
+      box.innerHTML = data.traces.map(t => `
+        <div class="trace">
+          <div><strong>${t.traceId}</strong> · Agent: <code>${t.agentId}</code> · Status: <span class="${t.violations.length ? 'bad' : 'ok'}">${t.decisionStatus}</span> · Memories Retrieved: <strong>${t.retrievedMemoryCount}</strong></div>
+          <div style="margin-top:4px;color:var(--muted);">Artifact: <code>${t.artifactId || 'n/a'}</code> · SHA-256: <code>${t.artifactSha256}</code></div>
+          ${t.violations.map(v => `<div class="bad" style="margin-top:4px;">Blocked [${v.rule}]: ${v.message}</div>`).join('')}
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('promoteBtn').onclick = async () => {
+      const res = await fetch('/api/promote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ruleId: document.getElementById('ruleId').value,
+          domain: document.getElementById('domain').value,
+          ruleText: document.getElementById('ruleText').value,
+          rationale: 'Verified by Security Reviewer agent.',
+        }),
+      }).then(r => r.json());
+      document.getElementById('promoteOut').textContent = `Promoted ${res.ruleId} into Meko Datapack.`;
+    };
+
+    async function runPreflight(diff) {
+      await fetch('/api/preflight', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          taskDescription: document.getElementById('taskDesc').value,
+          proposedDiff: diff,
+        }),
+      });
+      loadTraces();
+    }
+
+    document.getElementById('preflightBadBtn').onclick = () => runPreflight(document.getElementById('diffText').value);
+    document.getElementById('preflightGoodBtn').onclick = () =>
+      runPreflight("export async function approveIssue(req) { return api.asUser().requestJira('/rest/api/3/issue/' + req.key); }");
+
+    loadHealth();
+    loadBench();
+    loadTraces();
+  </script>
+</body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "kestrel-context-vault",
+  "version": "1.0.0",
+  "description": "Cross-agent ADLC memory governance, tamper-evident decision trace auditor, and token-efficiency benchmark powered by YugabyteDB Meko & MCP.",
+  "type": "module",
+  "main": "src/dashboard-server.mjs",
+  "scripts": {
+    "start": "node src/dashboard-server.mjs",
+    "mcp": "node src/mcp-server.mjs",
+    "bench": "node src/token-benchmark.mjs",
+    "test": "node --test test/vault.test.mjs",
+    "test:live": "node --test test/meko-live.test.mjs"
+  },
+  "keywords": [
+    "meko",
+    "yugabytedb",
+    "mcp",
+    "context-engineering",
+    "decision-traces",
+    "coding-agents",
+    "auditability",
+    "token-efficiency"
+  ],
+  "author": "Kestrel DevTools",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
